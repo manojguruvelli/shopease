@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>ShopEase - Indian Bikes</title>
+  <style>
+    :root {
+      --primary: #2c3e50;
+      --secondary: #27ae60;
+      --error: #e74c3c;
+      --font: Arial, sans-serif;
+    }
+    body { font-family: var(--font); margin: 0; animation: fadeIn 0.8s ease; }
+    header, footer { background: var(--primary); color: white; text-align: center; padding: 15px; }
+    nav { background: #34495e; padding: 10px; display: flex; justify-content: center; gap: 15px; }
+    nav a { color: white; text-decoration: none; }
+    main { padding: 20px; }
+    .product { border: 1px solid #ccc; padding: 10px; margin: 10px; display: inline-block; width: 200px; text-align: center; transition: all 0.3s ease; }
+    .product:hover { transform: translateY(-5px); box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+    .product img { width: 100%; height: 120px; object-fit: cover; cursor: pointer; }
+    button { background: var(--secondary); color: white; border: none; padding: 8px 12px; cursor: pointer; }
+    button:active { animation: pulse 0.3s; }
+    @keyframes pulse { 0%{transform:scale(1);}50%{transform:scale(1.2);}100%{transform:scale(1);} }
+    @keyframes fadeIn { from{opacity:0;} to{opacity:1;} }
+    .cart-badge { background: red; color: white; border-radius: 50%; padding: 3px 7px; font-size: 12px; vertical-align: top; }
+    .error-msg { color: var(--error); font-size: 12px; }
+    input.error { border: 2px solid var(--error); animation: shake 0.3s; }
+    input.valid { border: 2px solid var(--secondary); }
+    @keyframes shake { 0%{transform:translateX(0);}25%{transform:translateX(-5px);}50%{transform:translateX(5px);}75%{transform:translateX(-5px);}100%{transform:translateX(0);} }
+    @media (max-width:480px){ .product{width:100%;} }
+    @media (min-width:768px){ .product{width:45%;} }
+    @media (min-width:1200px){ .product{width:30%;} }
+
+    /* Invoice styling */
+    #invoice { margin-top: 20px; border: 1px solid #ccc; padding: 15px; background: #f9f9f9; }
+    #invoice p { margin: 5px 0; }
+    #invoice table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    #invoice th { background: var(--primary); color: white; padding: 8px; }
+    #invoice td { padding: 8px; border: 1px solid #ccc; }
+    #invoice tr:nth-child(even) { background: #f2f2f2; }
+    #invoice tr:last-child td { font-weight: bold; background: #e0f7e9; }
+
+    /* Modal styling */
+    #imageModal { display:none; position:fixed; z-index:1000; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.8); text-align:center; }
+    #imageModal img { margin-top:50px; max-width:90%; max-height:80%; }
+    #imageModal span { color:white; font-size:30px; position:absolute; top:20px; right:30px; cursor:pointer; }
+    #modalCaption { color:white; font-size:20px; margin-top:10px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>ShopEase</h1>
+  <p>Indian Bikes Store</p>
+</header>
+
+<nav>
+  <a href="#" onclick="showPage('home')">Home</a>
+  <a href="#" onclick="showPage('products')">Products <span id="cart-badge" class="cart-badge">0</span></a>
+  <a href="#" onclick="showPage('cart')">Cart</a>
+  <a href="#" onclick="showPage('checkout')">Checkout</a>
+</nav>
+
+<main>
+  <!-- Homepage with featured products -->
+  <section id="home">
+    <h2>Welcome to ShopEase</h2>
+    <p>Discover the best Indian bikes with great deals!</p>
+    <h3>Featured Bikes</h3>
+    <div id="home-products"></div>
+  </section>
+
+  <!-- Full Products Catalogue -->
+  <section id="products" style="display:none;">
+    <h2>Our Bikes</h2>
+    <div id="product-list"></div>
+  </section>
+
+  <!-- Cart -->
+  <section id="cart" style="display:none;">
+    <h2>Your Cart</h2>
+    <div id="cart-items"><p>No items yet.</p></div>
+    <p id="cart-total"></p>
+    <button onclick="showPage('checkout')">Proceed to Checkout</button>
+    <button onclick="showPage('products')">Continue Shopping</button>
+  </section>
+
+  <!-- Checkout -->
+  <section id="checkout" style="display:none;">
+    <h2>Checkout</h2>
+    <form id="checkout-form">
+      <input type="text" id="name" placeholder="Full Name" data-error="Please enter your full name (letters only)">
+      <small id="name-error" class="error-msg"></small>
+      <input type="email" id="email" placeholder="Email" data-error="Please enter a valid email address">
+      <small id="email-error" class="error-msg"></small>
+      <input type="text" id="phone" placeholder="Phone" data-error="Phone must be 10 digits">
+      <small id="phone-error" class="error-msg"></small>
+      <input type="text" id="address" placeholder="Street Address" data-error="Please enter your full street address">
+      <small id="address-error" class="error-msg"></small>
+      <input type="text" id="city" placeholder="City" data-error="Please enter a valid city name">
+      <small id="city-error" class="error-msg"></small>
+      <input type="text" id="postal" placeholder="Postal Code" data-error="Please enter a valid postal code">
+      <small id="postal-error" class="error-msg"></small>
+      <input type="text" id="card" placeholder="Card Number" data-error="Card number must be 16 digits">
+      <small id="card-error" class="error-msg"></small>
+      <input type="text" id="expiry" placeholder="Expiry MM/YY" data-error="Please enter a valid future expiry date">
+      <small id="expiry-error" class="error-msg"></small>
+      <input type="text" id="cvv" placeholder="CVV" data-error="CVV must be 3 digits">
+      <small id="cvv-error" class="error-msg"></small>
+      <button type="submit">Place Order</button>
+    </form>
+  </section>
+
+  <!-- Confirmation -->
+  <section id="confirmation" style="display:none;">
+    <h2>Order Successful </h2>
+    <p>Thank you for shopping with ShopEase!</p>
+    <h3>Your Invoice</h3>
+    <div id="invoice"></div>
+    <button onclick="showPage('home')">Back to Home</button>
+  </section>
+</main>
+
+<footer>
+  <p>&copy; 2026 ShopEase </p>
+  <p>@manoj_guruvelli </p>
+</footer>
+
+<!-- Image Modal -->
+<div id="imageModal">
+  <span onclick="closeModal()">&times;</span>
+  <img id="modalImg">
+  <p id="modalCaption"></p>
+</div>
+
+<script>
+  const products = [
+    { id: 1, name: "Royal Enfield Shotgun 650", price: 180000, img: "https://res.cloudinary.com/dat2vnqgw/image/upload/v1781174158/shotgun_zfgpcd.jpg" },
+    { id: 2, name: "Royal Enfield GT 650", price: 110000, img: "https://res.cloudinary.com/dat2vnqgw/image/upload/v1781174157/gt_650_clxe47.avif" },
+      { id: 3, name: "Royal Enfield Himalayan 450", price: 75000, img: "https://res.cloudinary.com/dat2vnqgw/image/upload/v1781174156/himalayan_gieija.jpg" },
+    { id: 4, name: "Bajaj Pulsar NS200", price: 140000, img: "https://res.cloudinary.com/dat2vnqgw/image/upload/v1781176212/ns200_tl4kyb.webp" },
+    { id: 5, name: "KTM Duke 250", price: 230000, img: "https://res.cloudinary.com/dat2vnqgw/image/upload/v1781176211/duke_250_bitbvw.avif" },
+    { id: 6, name: "Yamaha R15", price: 170000, img: "https://res.cloudinary.com/dat2vnqgw/image/upload/v1781176211/r15_srl77m.avif" },
+    { id: 7, name: "KTM RC 125", price: 160000, img: "https://res.cloudinary.com/dat2vnqgw/image/upload/v1781176211/rc_wx07ca.jpg" },
+    { id: 8, name: "Kawasaki Ninja ZX10R", price: 1600000, img: "https://res.cloudinary.com/dat2vnqgw/image/upload/v1781176211/zx10r_tqqjcj.jpg" }
+  ];
+
+  let cart = JSON.parse(localStorage.getItem("cart")) || [];
+
+  // Render products in both Home and Products sections
+  function renderProducts(targetId){
+    const container = document.getElementById(targetId);
+    container.innerHTML = "";
+    products.forEach(p => {
+      const div = document.createElement("div");
+      div.className = "product";
+      div.innerHTML = `
+        <img src="${p.img}" alt="${p.name}" onclick="openModal('${p.img}','${p.name}')">
+        <h3>${p.name}</h3>
+        <p>₹${p.price}</p>
+        <button onclick="addToCart(${p.id})">Add to Cart</button>
+      `;
+      container.appendChild(div);
+    });
+  }
+  renderProducts("home-products");
+  renderProducts("product-list");
+
+  function addToCart(id) {
+    const product = products.find(p => p.id === id);
+    cart.push(product);
+    localStorage.setItem("cart", JSON.stringify(cart));
+    renderCart();
+    updateCartBadge();
+  }
+
+  function renderCart() {
+    const cartDiv = document.getElementById("cart-items");
+    if (cart.length === 0) {
+      cartDiv.innerHTML = "<p>No items yet.</p>";
+      document.getElementById("cart-total").textContent = "";
+      return;
+    }
+    cartDiv.innerHTML = cart.map((item,i) => `<p>${item.name} - ₹${item.price} <button onclick="removeItem(${i})">Remove</button></p>`).join("");
+    const total = cart.reduce((sum,i)=>sum+i.price,0);
+    document.getElementById("cart-total").textContent = "Total: ₹"+total;
+  }
+
+  function removeItem(index){
+    cart.splice(index,1);
+    localStorage.setItem("cart", JSON.stringify(cart));
+    renderCart();
+    updateCartBadge();
+  }
+
+  function updateCartBadge(){
+    const badge = document.getElementById("cart-badge");
+    badge.textContent = cart.length;
+    badge.classList.add("updated");
+    setTimeout(()=>badge.classList.remove("updated"),500);
+  }
+
+  function showPage(page){
+    ["home","products","cart","checkout","confirmation"].forEach(id=>{
+      document.getElementById(id).style.display="none";
+    });
+    document.getElementById(page).style.display="block";
+    if(page==="cart"){ renderCart(); }
+  }
+
+  // === Checkout Validation ===
+  const rules = {
+    name: v => /^[A-Za-z ]{3,}$/.test(v),
+    email: v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v),
+    phone: v => /^\d{10}$/.test(v),
+    address: v => /^.{10,}$/.test(v),
+    city: v => /^[A-Za-z ]+$/.test(v),
+    postal: v => /^\d{5,6}$/.test(v),
+    card: v => /^\d{16}$/.test(v),
+    expiry: v => {
+      if(!/^(0[1-9]|1[0-2])\/\d{2}$/.test(v)) return false;
+      const [mm,yy] = v.split("/");
+      const exp = new Date("20"+yy, mm);
+      return exp > new Date();
+    },
+    cvv: v => /^\d{3}$/.test(v)
+  };
+
+  function validateInput(id){
+    const input = document.getElementById(id);
+    const error = document.getElementById(id+"-error");
+    const rule = rules[id];
+    if(!rule(input.value)){
+      input.classList.add("error");
+      input.classList.remove("valid");
+      error.textContent = input.dataset.error;
+      return false;
+    } else {
+      input.classList.add("valid");
+      input.classList.remove("error");
+      error.textContent = "";
+      return true;
+    }
+  }
+
+  ["name","email","phone","address","city","postal","card","expiry","cvv"].forEach(id=>{
+    document.getElementById(id).oninput = ()=>validateInput(id);
+  });
+
+  document.getElementById("checkout-form").onsubmit = e=>{
+    e.preventDefault();
+    let valid = true;
+    ["name","email","phone","address","city","postal","card","expiry","cvv"].forEach(id=>{
+      if(!validateInput(id)) valid=false;
+    });
+    if(valid){
+      // Collect customer details
+      const customerName = document.getElementById("name").value;
+      const customerEmail = document.getElementById("email").value;
+      const customerAddress = document.getElementById("address").value + ", " +
+                              document.getElementById("city").value + " - " +
+                              document.getElementById("postal").value;
+
+      // Build invoice
+      const invoiceDiv = document.getElementById("invoice");
+      let invoiceHTML = `
+        <p><strong>Name:</strong> ${customerName}</p>
+        <p><strong>Email:</strong> ${customerEmail}</p>
+        <p><strong>Address:</strong> ${customerAddress}</p>
+        <table>
+          <tr><th>Item</th><th>Price</th></tr>
+      `;
+      let total = 0;
+      cart.forEach(item=>{
+        invoiceHTML += `<tr><td>${item.name}</td><td>₹${item.price}</td></tr>`;
+        total += item.price;
+      });
+      invoiceHTML += `<tr><td>Total</td><td>₹${total}</td></tr></table>`;
+      invoiceDiv.innerHTML = invoiceHTML;
+
+      // Clear cart
+      cart = [];
+      localStorage.removeItem("cart");
+      updateCartBadge();
+
+      // Show confirmation page with invoice
+      showPage("confirmation");
+    }
+  };
+
+  // Modal functions
+  function openModal(imgSrc, caption){
+    document.getElementById("imageModal").style.display = "block";
+    document.getElementById("modalImg").src = imgSrc;
+    document.getElementById("modalCaption").textContent = caption;
+  }
+  function closeModal(){
+    document.getElementById("imageModal").style.display = "none";
+  }
+
+  // Initialize
+  updateCartBadge();
+  renderCart();
+</script>
+
+</body>
+</html>
